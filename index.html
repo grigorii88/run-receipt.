@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Run Receipt</title>
+  <style>
+    :root {
+      --bg: #f4efe8;
+      --paper: #ffffff;
+      --ink: #111111;
+      --muted: #8a857d;
+      --line: #d9d2c8;
+      --tab: #efe8de;
+      --shadow: rgba(0, 0, 0, 0.10);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      font-family: "Courier New", monospace;
+      background: linear-gradient(to bottom, #f7f3ed, #f1ebe2);
+      color: var(--ink);
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    .app {
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .top-zone {
+      padding-top: env(safe-area-inset-top, 0);
+      padding-left: 20px;
+      padding-right: 20px;
+      padding-bottom: 8px;
+      display: flex;
+      justify-content: center;
+    }
+
+    .slot-wrap {
+      width: 100%;
+      max-width: 360px;
+      display: flex;
+      justify-content: center;
+      position: relative;
+      z-index: 3;
+    }
+
+    .slot {
+      width: 170px;
+      height: 18px;
+      background: #111;
+      border-radius: 999px;
+      box-shadow: inset 0 2px 4px rgba(255,255,255,0.08), 0 3px 8px rgba(0,0,0,0.18);
+    }
+
+    .main {
+      flex: 1;
+      overflow: hidden;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 0 16px 12px;
+      position: relative;
+    }
+
+    .receipt-shell {
+      width: 100%;
+      max-width: 360px;
+      position: relative;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      overflow: visible;
+    }
+
+    .receipt {
+      width: 100%;
+      background: var(--paper);
+      border-radius: 0 0 20px 20px;
+      box-shadow: 0 14px 40px var(--shadow);
+      transform: translateY(-110%);
+      opacity: 0;
+      overflow: hidden;
+    }
+
+    .receipt.enter {
+      animation: printIn 0.95s cubic-bezier(.2,.9,.2,1) forwards;
+    }
+
+    .receipt.fall {
+      transform-origin: top center;
+      animation: tearFall 1s ease-in forwards;
+    }
+
+    @keyframes printIn {
+      0% {
+        transform: translateY(-110%);
+        opacity: 1;
+      }
+      100% {
+        transform: translateY(0);
+        opacity: 1;
+      }
+    }
+
+    @keyframes tearFall {
+      0% {
+        transform: translateY(0) rotate(0deg);
+        opacity: 1;
+      }
+      25% {
+        transform: translateY(20px) rotate(-2deg);
+        opacity: 1;
+      }
+      100% {
+        transform: translateY(110vh) rotate(10deg);
+        opacity: 0;
+      }
+    }
+
+    .receipt-top {
+      position: relative;
+      padding: 22px 18px 14px;
+      text-align: center;
+      border-bottom: 1px dashed var(--line);
+    }
+
+    .brand {
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      margin: 0 0 8px;
+    }
+
+    .meta {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.5;
+      margin: 0;
+      white-space: pre-line;
+    }
+
+    .table {
+      padding: 10px 14px 12px;
+    }
+
+    .table-head,
+    .entry-row,
+    .entry-inputs {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .table-head {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 8px 4px 10px;
+      border-bottom: 1px dashed var(--line);
+      margin-bottom: 6px;
+      letter-spacing: 0.5px;
+    }
+
+    .entry-block {
+      border-bottom: 1px dashed #ece5da;
+      padding: 8px 0;
+    }
+
+    .cell {
+      min-height: 42px;
+      padding: 8px 6px;
+      font-size: 14px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      word-break: break-word;
+      position: relative;
+      line-height: 1.3;
+    }
+
+    .cell.filled {
+      background: #faf7f2;
+    }
+
+    .cell.done {
+      text-decoration: line-through;
+      color: #8f8a82;
+      opacity: 0.7;
+    }
+
+    .cell.empty {
+      color: #c0b8ad;
+    }
+
+    .cell::after {
+      content: "";
+      position: absolute;
+      left: 6px;
+      right: 6px;
+      bottom: 4px;
+      height: 1px;
+      background: rgba(0,0,0,0.04);
+    }
+
+    .entry-inputs {
+      margin-top: 6px;
+    }
+
+    .entry-inputs input {
+      width: 100%;
+      border: none;
+      border-bottom: 1px solid #1b1b1b;
+      background: transparent;
+      padding: 8px 4px;
+      font-family: inherit;
+      font-size: 14px;
+      outline: none;
+      border-radius: 0;
+      color: var(--ink);
+    }
+
+    .entry-inputs input::placeholder {
+      color: #b7afa5;
+    }
+
+    .add-row-btn {
+      width: 100%;
+      margin-top: 12px;
+      border: 1px solid #111;
+      background: #111;
+      color: white;
+      border-radius: 999px;
+      padding: 11px 14px;
+      font-family: inherit;
+      font-size: 14px;
+    }
+
+    .add-row-btn:active {
+      transform: scale(0.99);
+    }
+
+    .completed-screen {
+      padding: 16px 14px 20px;
+      max-height: 100%;
+      overflow: auto;
+    }
+
+    .completed-title {
+      text-align: center;
+      font-size: 26px;
+      font-weight: 700;
+      margin: 8px 0 16px;
+    }
+
+    .completed-card {
+      background: #fff;
+      border-radius: 18px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.08);
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+
+    .completed-card-head {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 10px;
+      border-bottom: 1px dashed var(--line);
+      padding-bottom: 8px;
+    }
+
+    .completed-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 8px;
+      font-size: 13px;
+      padding: 6px 0;
+      border-bottom: 1px dashed #f0ebe3;
+    }
+
+    .completed-row:last-child {
+      border-bottom: none;
+    }
+
+    .tabs {
+      padding-bottom: calc(10px + env(safe-area-inset-bottom, 0));
+      padding-left: 16px;
+      padding-right: 16px;
+      padding-top: 8px;
+      background: transparent;
+    }
+
+    .tabs-inner {
+      max-width: 360px;
+      margin: 0 auto;
+      background: rgba(255,255,255,0.68);
+      backdrop-filter: blur(18px);
+      border: 1px solid rgba(0,0,0,0.06);
+      box-shadow: 0 8px 20px rgba(0,0,0,0.08);
+      border-radius: 999px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      padding: 6px;
+      gap: 6px;
+    }
+
+    .tab {
+      border: none;
+      background: transparent;
+      padding: 12px 10px;
+      border-radius: 999px;
+      font-family: inherit;
+      font-size: 14px;
+      color: #5c564f;
+    }
+
+    .tab.active {
+      background: #111;
+      color: white;
+    }
+
+    .empty-state {
+      text-align: center;
+      color: var(--muted);
+      font-size: 14px;
+      padding: 24px 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="top-zone">
+      <div class="slot-wrap">
+        <div class="slot"></div>
+      </div>
+    </div>
+
+    <div class="main">
+      <div class="receipt-shell">
+        <div id="screen"></div>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <div class="tabs-inner">
+        <button id="homeTab" class="tab active">Home</button>
+        <button id="completedTab" class="tab">Completed</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEYS = {
+      currentReceipt: "run_receipt_current_v2",
+      completedReceipts: "run_receipt_completed_v2"
+    };
+
+    let currentReceipt = loadCurrentReceipt();
+    let completedReceipts = loadCompletedReceipts();
+    let activeTab = "home";
+
+    const screenEl = document.getElementById("screen");
+    const homeTab = document.getElementById("homeTab");
+    const completedTab = document.getElementById("completedTab");
+
+    homeTab.addEventListener("click", () => {
+      activeTab = "home";
+      render();
+    });
+
+    completedTab.addEventListener("click", () => {
+      activeTab = "completed";
+      render();
+    });
+
+    function loadCurrentReceipt() {
+      const raw = localStorage.getItem(STORAGE_KEYS.currentReceipt);
+      if (raw) return JSON.parse(raw);
+      return createNewReceipt();
+    }
+
+    function loadCompletedReceipts() {
+      const raw = localStorage.getItem(STORAGE_KEYS.completedReceipts);
+      return raw ? JSON.parse(raw) : [];
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEYS.currentReceipt, JSON.stringify(currentReceipt));
+      localStorage.setItem(STORAGE_KEYS.completedReceipts, JSON.stringify(completedReceipts));
+    }
+
+    function createNewReceipt() {
+      return {
+        id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()),
+        createdAt: new Date().toISOString(),
+        rows: [
+          createRow()
+        ]
+      };
+    }
+
+    function createRow() {
+      return {
+        id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random()),
+        item: { text: "", done: false },
+        note: { text: "", done: false },
+        special: { text: "", done: false }
+      };
+    }
+
+    function formatDate(iso) {
+      const date = new Date(iso);
+      return date.toLocaleDateString("en-US", {
+        month: "long",
+        day: "numeric",
+        year: "numeric"
+      }).toUpperCase();
+    }
+
+    function escapeHtml(str) {
+      return str
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
+    }
+
+    function hasAnyFilledCells(receipt) {
+      return receipt.rows.some(row =>
+        row.item.text.trim() || row.note.text.trim() || row.special.text.trim()
+      );
+    }
+
+    function isReceiptFullyDone(receipt) {
+      const filledCells = [];
+
+      receipt.rows.forEach(row => {
+        if (row.item.text.trim()) filledCells.push(row.item.done);
+        if (row.note.text.trim()) filledCells.push(row.note.done);
+        if (row.special.text.trim()) filledCells.push(row.special.done);
+      });
+
+      return filledCells.length > 0 && filledCells.every(Boolean);
+    }
+
+    function render() {
+      homeTab.classList.toggle("active", activeTab === "home");
+      completedTab.classList.toggle("active", activeTab === "completed");
+
+      if (activeTab === "home") {
+        renderHome();
+      } else {
+        renderCompleted();
+      }
+    }
+
+    function renderHome(isFreshAnimation = false) {
+      const rowsHtml = currentReceipt.rows.map((row, rowIndex) => `
+        <div class="entry-block">
+          <div class="entry-row">
+            ${renderCell(row, "item", rowIndex)}
+            ${renderCell(row, "note", rowIndex)}
+            ${renderCell(row, "special", rowIndex)}
+          </div>
+          <div class="entry-inputs">
+            <input data-row="${rowIndex}" data-col="item" value="${escapeHtml(row.item.text)}" placeholder="item" />
+            <input data-row="${rowIndex}" data-col="note" value="${escapeHtml(row.note.text)}" placeholder="note" />
+            <input data-row="${rowIndex}" data-col="special" value="${escapeHtml(row.special.text)}" placeholder="special" />
+          </div>
+        </div>
+      `).join("");
+
+      screenEl.innerHTML = `
+        <div class="receipt ${isFreshAnimation ? "enter" : ""}" id="receiptEl">
+          <div class="receipt-top">
+            <h1 class="brand">RUN RECEIPT</h1>
+            <p class="meta">RECEIPT #${currentReceipt.id.slice(0, 6).toUpperCase()}
+${formatDate(currentReceipt.createdAt)}
+HOME — ACTIVE</p>
+          </div>
+
+          <div class="table">
+            <div class="table-head">
+              <div>ITEM</div>
+              <div>NOTE</div>
+              <div>SPECIAL</div>
+            </div>
+
+            ${rowsHtml}
+
+            <button class="add-row-btn" id="addRowBtn">ADD ROW</button>
+          </div>
+        </div>
+      `;
+
+      bindHomeEvents();
+    }
+
+    function renderCell(row, key, rowIndex) {
+      const cell = row[key];
+      const hasText = cell.text.trim().length > 0;
+      const classes = [
+        "cell",
+        hasText ? "filled" : "empty",
+        cell.done && hasText ? "done" : ""
+      ].join(" ");
+
+      const display = hasText ? escapeHtml(cell.text) : "—";
+      return `<div class="${classes}" data-row="${rowIndex}" data-done-col="${key}">${display}</div>`;
+    }
+
+    function bindHomeEvents() {
+      document.querySelectorAll('input[data-row][data-col]').forEach(input => {
+        input.addEventListener("input", (e) => {
+          const rowIndex = Number(e.target.dataset.row);
+          const col = e.target.dataset.col;
+          currentReceipt.rows[rowIndex][col].text = e.target.value;
+          saveState();
+          updateDoneCheck();
+        });
+      });
+
+      document.querySelectorAll('[data-done-col]').forEach(cell => {
+        cell.addEventListener("dblclick", () => toggleCellDone(cell));
+        cell.addEventListener("touchend", handleDoubleTapTouch(toggleCellDone, cell));
+      });
+
+      document.getElementById("addRowBtn").addEventListener("click", () => {
+        currentReceipt.rows.push(createRow());
+        saveState();
+        renderHome(false);
+      });
+    }
+
+    function toggleCellDone(cellEl) {
+      const rowIndex = Number(cellEl.dataset.row);
+      const col = cellEl.dataset.doneCol;
+      const target = currentReceipt.rows[rowIndex][col];
+
+      if (!target.text.trim()) return;
+
+      target.done = !target.done;
+      saveState();
+      renderHome(false);
+      updateDoneCheck();
+    }
+
+    function handleDoubleTapTouch(callback, arg) {
+      let lastTap = 0;
+      return function () {
+        const now = Date.now();
+        if (now - lastTap < 300) {
+          callback(arg);
+        }
+        lastTap = now;
+      };
+    }
+
+    function updateDoneCheck() {
+      if (isReceiptFullyDone(currentReceipt)) {
+        completeReceiptAnimation();
+      }
+    }
+
+    function completeReceiptAnimation() {
+      const receiptEl = document.getElementById("receiptEl");
+      if (!receiptEl) return;
+
+      receiptEl.classList.add("fall");
+
+      setTimeout(() => {
+        completedReceipts.unshift(structuredCloneSafe(currentReceipt));
+        currentReceipt = createNewReceipt();
+        saveState();
+
+        if (activeTab === "home") {
+          renderHome(true);
+        } else {
+          renderCompleted();
+        }
+      }, 950);
+    }
+
+    function structuredCloneSafe(obj) {
+      return JSON.parse(JSON.stringify(obj));
+    }
+
+    function renderCompleted() {
+      if (completedReceipts.length === 0) {
+        screenEl.innerHTML = `
+          <div class="receipt enter">
+            <div class="completed-screen">
+              <div class="completed-title">COMPLETED</div>
+              <div class="empty-state">No completed receipts yet.</div>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      screenEl.innerHTML = `
+        <div class="receipt enter">
+          <div class="completed-screen">
+            <div class="completed-title">COMPLETED</div>
+            ${completedReceipts.map(receipt => `
+              <div class="completed-card">
+                <div class="completed-card-head">
+                  RECEIPT #${receipt.id.slice(0, 6).toUpperCase()} — ${formatDate(receipt.createdAt)}
+                </div>
+                ${receipt.rows
+                  .filter(row => row.item.text.trim() || row.note.text.trim() || row.special.text.trim())
+                  .map(row => `
+                    <div class="completed-row">
+                      <div>${row.item.text ? escapeHtml(row.item.text) : "—"}</div>
+                      <div>${row.note.text ? escapeHtml(row.note.text) : "—"}</div>
+                      <div>${row.special.text ? escapeHtml(row.special.text) : "—"}</div>
+                    </div>
+                  `).join("")}
+              </div>
+            `).join("")}
+          </div>
+        </div>
+      `;
+    }
+
+    render();
+  </script>
+</body>
+</html>
